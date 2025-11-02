@@ -4,8 +4,23 @@ import dotenv from "dotenv";
 
 dotenv.config({
     path: './env'
-})
-connectDB();
+});
+
+//Databse connection 
+connectDB()
+.then( () => {
+    app.on("error", (err) => {
+        console.log(`App is not able to connect to the databse: ${err}`)
+    })
+    app.listen(process.env.PORT || 3000, () => {
+        console.log(`Server is listening to the port: ${process.env.PORT}`);
+        
+    })
+} )
+.catch((err) => {
+    console.log(`Mongo DB connection Failed with error as follows: ${err}`);
+    
+});
 
 //Database connection might fail so make sure to add
 //try-catch block for better error -handling or 
