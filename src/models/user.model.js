@@ -54,14 +54,14 @@ const userSchema = new Schema({
 //async function as the encryption and stuff takes time.
 //it shall have the next flag as it is a middleware.
 userSchema.pre("save", async function (next){
-    if(!this.modified("password")) return next()
-    this.password = await bcrypt(this.password, 10)
+    if(!this.isModified("password")) return next()
+    this.password = await bcrypt.hash(this.password, 10)
     next()
 })
 
 //Defining a custom method to check the password:
 userSchema.methods.isPasswordCorrect = async function(password){
-    await bcrypt.compare(password, this.password)
+    return await bcrypt.compare(password, this.password)
 }
 
 userSchema.methods.generateAccessToken = function(){
@@ -91,4 +91,4 @@ userSchema.methods.generateRefreshToken = function(){
     )
 }
 
-export const User = mongoose.model('User', 'userSchema');
+export const User = mongoose.model('User', userSchema);
