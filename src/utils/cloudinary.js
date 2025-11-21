@@ -16,8 +16,9 @@ import fs from "fs";
                 resource_type: 'auto',
                 quality: 'auto'
             })
-            console.log("File is uploaded successfully on Cloudinary")
-            console.log("output for the variable response: ", response.url);
+            // console.log("File is uploaded successfully on Cloudinary")
+            // console.log("output for the variable response: ", response.url);
+            fs.unlinkSync(pathFileLocal);
             return response;
             
         } catch (error) {

@@ -7,16 +7,16 @@ const router = Router();
 
 //using the router state variable
 router.route("/register").post(
-    upload.fields(
+    upload.fields([
         {
             name: "avatar",
-            count: 1
+            maxCount: 1
         },
         {
             name: "coverImage",
-            count: 1
+            maxCount: 1
         }
-    ),
+    ]),
     registerUser
 )
 
