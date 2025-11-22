@@ -4,6 +4,26 @@ import { User } from '../models/user.model.js';
 import { uploadFileOnCloudinary } from '../utils/cloudinary.js'
 import { ApiResponse } from '../utils/ApiResponse.js';
 
+const generateAccessAndRefreshToken = async(userId) => {
+    try{
+        const user = await User.findById(
+            userId
+        )
+
+        const accessToken = user.generateAccessToken();
+        const refreshToken = user.generateRefreshToken();
+
+        user.refreshToken = refreshToken;
+        await user.save({ validateBeforeSave: false });
+
+        return {accessToken, refreshToken}
+
+    }catch(error){
+        throw new ApiError(500, "Something went wrong, while generating access and refresh tokens, Please try again!!")
+    }
+    
+}
+
 const registerUser = asyncHandler( async(req,res) => {
     // await  res.status(201).json({
     //     message: "User created successfully!!"
@@ -36,7 +56,6 @@ const registerUser = asyncHandler( async(req,res) => {
     }
 
     //File Handling:
-    console.log(req.files)
     const avatarLocalPath = req.files?.avatar[0]?.path;
 
     //For cover image:
@@ -80,6 +99,78 @@ const registerUser = asyncHandler( async(req,res) => {
         new ApiResponse(200, createdUser, "User Registration Successful")
     )
 
+});
+
+const loginUser = asyncHandler( async (req, res) => {
+    ///kind of a get request.
+    //1. request for username/ email  and password from frontend
+    //2. check the username exists in the database --> if no--> Redirect user to register page.
+    //3. check for the credentials in hte database associated wikth the email. (Find operation)
+    //4. if credentails match then the user shall redirected to Homepage.
+    //5. if credential didn't match --> throw 400 error code --> PAssweord and username don't match
+    //6. in no. 4, generate access and refresh token for the user and store.
+    //7. if the email exist we can check for the refresh token and access toekn are not expired in the backend --> 
+    //8. if access token exist then, user shall be able to login without password.
+    //9. if access token is expired then, check if hte refresh token is expired or not?
+    //10. if refresh token is expired then, ask user to enter the password after the email matches in the db and generate access & refresh token.
+    //11. if refresh token is not expired then, ask if the user has the refresh token --> if this matches in the database then allow user to login. 
+    //Send the access and refresh token in cookie --> secure cookies.
+
+    const {username, email, password} = req.body;
+
+    // if(!username || !email){
+    //     return new ApiError(400, "Username and email is required")
+    // }
+
+    if(
+        [username, email].some( (field) => {field?.trim() = ""} )
+    ){
+        return new ApiError(400, "Username or email is required!!")
+    }
+
+    //if exist then,
+    const currentUser = await User.findOne({
+        $or: [{username}, {email}]
+    })
+
+    if(!currentUser){
+        throw new ApiError(404, "Cannot find username or email!!");
+    }
+
+    const isPasswordValid =await currentUser.isPasswordCorrect(password);
+
+    if( !isPasswordValid )
+        throw new ApiError(401, "Invalid credentials entered, Please try Again!!");
+
+    const {accessToken, refreshToken} = await generateAccessAndRefreshToken(currentUser._id);
+
+    const loggedInUser = await currentUser.findById(currentUser._id).select(
+        "-password -refreshToken"
+    )
+
+    const options ={
+        httpOnly: true,
+        secure: true
+    }
+
+    return res
+    .status(200)
+    .cookie("accessToken", accessToken)
+    .cookie("refreshToken", refreshToken)
+    .json(
+        new ApiResponse(
+            200,
+            {
+                currentUser: loggedInUser, accessToken, refreshToken
+            },
+            "User logged in successfully!!"
+            
+        )
+    )
+
 })
 
-export {registerUser}
+export {
+    registerUser,
+    loginUser
+}
