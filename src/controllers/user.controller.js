@@ -173,12 +173,38 @@ const loginUser = asyncHandler( async (req, res) => {
 //Logout functionality
 const logoutUser = asyncHandler ( async(req,res) => {
     //1. delete the cookies
-    //2. invalidate session
-    //3. remove access tokena nd refresh token
+    //3. remove access token and refresh token
     //4. REdirect to login page!!
 
-    //How to find which user is to be logout!!
-    
+    //How to find which user is to be logout!! -> we also need to verify the jwt fromthe available token
+    await User.findByIdAndUpdate(
+        req.user._id,
+        {
+            $set:{
+                refreshToken: undefined
+            }
+        },
+        {
+            new: true
+        }
+    )
+
+    const options ={
+        httpOnly: true,
+        secure: true
+    }
+
+    return res
+    .status(200)
+    .clearCookie("accessToken", options)
+    .clearCookie("refreshToken", options)
+    .json(
+        new ApiResponse(
+            200,
+            {},
+            "USer Logged Out Successfully!!"
+        )
+    )
 })
 
 export {
