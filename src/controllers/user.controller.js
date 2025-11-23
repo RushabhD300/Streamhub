@@ -131,7 +131,7 @@ const loginUser = asyncHandler( async (req, res) => {
     //if exist then,
     const currentUser = await User.findOne({
         $or: [{username}, {email}]
-    })
+    }).select("-password -refreshToken")
 
     if(!currentUser){
         throw new ApiError(404, "Cannot find username or email!!");
@@ -144,24 +144,24 @@ const loginUser = asyncHandler( async (req, res) => {
 
     const {accessToken, refreshToken} = await generateAccessAndRefreshToken(currentUser._id);
 
-    const loggedInUser = await currentUser.findById(currentUser._id).select(
-        "-password -refreshToken"
-    )
+    // const loggedInUser = await currentUser.findById(currentUser._id).select(
+    //     "-password -refreshToken"
+    // )
 
-    const options ={
+    const options = {
         httpOnly: true,
         secure: true
     }
 
     return res
     .status(200)
-    .cookie("accessToken", accessToken)
-    .cookie("refreshToken", refreshToken)
+    .cookie("accessToken", accessToken, options)
+    .cookie("refreshToken", refreshToken, options)
     .json(
         new ApiResponse(
             200,
             {
-                currentUser: loggedInUser, accessToken, refreshToken
+                currentUser: currentUser, accessToken, refreshToken
             },
             "User logged in successfully!!"
             
@@ -170,7 +170,19 @@ const loginUser = asyncHandler( async (req, res) => {
 
 })
 
+//Logout functionality
+const logoutUser = asyncHandler ( async(req,res) => {
+    //1. delete the cookies
+    //2. invalidate session
+    //3. remove access tokena nd refresh token
+    //4. REdirect to login page!!
+
+    //How to find which user is to be logout!!
+    
+})
+
 export {
     registerUser,
-    loginUser
+    loginUser,
+    logoutUser
 }
