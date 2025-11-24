@@ -19,6 +19,7 @@ const generateAccessAndRefreshToken = async(userId) => {
         return {accessToken, refreshToken}
 
     }catch(error){
+        console.log("Token Error: ", error)
         throw new ApiError(500, "Something went wrong, while generating access and refresh tokens, Please try again!!")
     }
     
@@ -116,37 +117,37 @@ const loginUser = asyncHandler( async (req, res) => {
     //11. if refresh token is not expired then, ask if the user has the refresh token --> if this matches in the database then allow user to login. 
     //Send the access and refresh token in cookie --> secure cookies.
 
-    const {username, email, password} = req.body;
+    const {username, email, password} = await req.body;
 
-    // if(!username || !email){
-    //     return new ApiError(400, "Username and email is required")
-    // }
-
-    if(
-        [username, email].some( (field) => {field?.trim() = ""} )
-    ){
-        return new ApiError(400, "Username or email is required!!")
+    if(!(username || email)){
+        return new ApiError(400, "Username and email is required")
     }
+
+    // if(
+    //     [username, email].some( (field) => {field?.trim() = ""} )
+    // ){
+    //     return new ApiError(400, "Username or email is required!!")
+    // }
 
     //if exist then,
     const currentUser = await User.findOne({
         $or: [{username}, {email}]
-    }).select("-password -refreshToken")
+    })
 
     if(!currentUser){
         throw new ApiError(404, "Cannot find username or email!!");
     }
 
-    const isPasswordValid =await currentUser.isPasswordCorrect(password);
+    const isPasswordValid = await currentUser.isPasswordCorrect(password);
 
     if( !isPasswordValid )
         throw new ApiError(401, "Invalid credentials entered, Please try Again!!");
 
     const {accessToken, refreshToken} = await generateAccessAndRefreshToken(currentUser._id);
 
-    // const loggedInUser = await currentUser.findById(currentUser._id).select(
-    //     "-password -refreshToken"
-    // )
+    const loggedInUser = await User.findById(currentUser._id).select(
+        "-password -refreshToken"
+    )
 
     const options = {
         httpOnly: true,
@@ -161,7 +162,7 @@ const loginUser = asyncHandler( async (req, res) => {
         new ApiResponse(
             200,
             {
-                currentUser: currentUser, accessToken, refreshToken
+                currentUser: loggedInUser, accessToken, refreshToken
             },
             "User logged in successfully!!"
             
