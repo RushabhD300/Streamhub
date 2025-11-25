@@ -3,6 +3,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { User } from '../models/user.model.js';
 import { uploadFileOnCloudinary } from '../utils/cloudinary.js'
 import { ApiResponse } from '../utils/ApiResponse.js';
+import jwt from "jsonwebtoken";
 
 const generateAccessAndRefreshToken = async(userId) => {
     try{
@@ -208,8 +209,71 @@ const logoutUser = asyncHandler ( async(req,res) => {
     )
 })
 
+const generatenewRefreshToken = asyncHandler( async (req, res) =>{
+   try {
+     //Get the token from the cookies
+     const token = await req.cookies?.refreshToken || req.header("Authorization").replace("Bearer", "")
+     //Checdk - if token doesn't exist!!
+     if(!token){
+         throw new ApiError(401, "Unauthorized request, please try again later!!");
+     }
+ 
+     //verifying the decoded token
+     const decodedToken = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET)
+ 
+     const currentUser = await User.findById(decodedToken?._id).select("-password -refreshToken");
+ 
+     if(!currentUser){
+         throw new ApiError(401, "Unauthorized access");
+     }
+ 
+     if(token != currentUser?.refreshToken){
+         throw new ApiError(401, "Refresh token is expired or used!!");
+     }
+ 
+     const options ={
+         httpOnly: true,
+         secure: true
+     }
+ 
+     const {accessToken, newRefreshToken} = await generateAccessAndRefreshToken(currentUser?._id);
+ 
+     return res
+     .status(200)
+     .cookie("accessToken", accessToken, options)
+     .cookie("refreshToken", newRefreshToken, options)
+     .json( new ApiResponse(
+         200,
+         {
+             accessToken,
+             refreshToken: newRefreshToken
+         },
+         "New Access Token is refreshed!!"
+     )
+     )
+   } catch (error) {
+        throw new ApiError(401, error?.message || "Invalid refresh Token")
+   }
+
+} )
+
+//GEt users
+const getUser = asyncHandler(async(req, res) =>{
+    return res.
+    status(200)
+    .json(new ApiResponse(
+        200,
+        req.user,
+        "User fetched successfully!!"
+    )
+    )
+})
+
+
+
 export {
     registerUser,
     loginUser,
-    logoutUser
+    logoutUser,
+    generatenewRefreshToken
 }
