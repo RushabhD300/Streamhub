@@ -1,6 +1,6 @@
 //Boilerplate for routes
 import {Router} from "express";
-import { loginUser, logoutUser, registerUser } from "../controllers/user.controller.js";
+import { generatenewRefreshToken, loginUser, logoutUser, registerUser } from "../controllers/user.controller.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 //Holding the state of the route in a variable
@@ -28,6 +28,10 @@ router.route("/login").post(
 router.route("/logout").post(
     verifyJWT,
     logoutUser
+)
+
+router.route("/refresh-token").post(
+    generatenewRefreshToken
 )
 
 //Exporting the same state variable for router

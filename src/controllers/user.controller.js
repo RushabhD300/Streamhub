@@ -212,7 +212,7 @@ const logoutUser = asyncHandler ( async(req,res) => {
 const generatenewRefreshToken = asyncHandler( async (req, res) =>{
    try {
      //Get the token from the cookies
-     const token = await req.cookies?.refreshToken || req.header("Authorization").replace("Bearer", "")
+     const token = await req.cookies?.refreshToken || req.header("Authorization")?.replace("Bearer ", "")
      //Checdk - if token doesn't exist!!
      if(!token){
          throw new ApiError(401, "Unauthorized request, please try again later!!");
@@ -221,7 +221,7 @@ const generatenewRefreshToken = asyncHandler( async (req, res) =>{
      //verifying the decoded token
      const decodedToken = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET)
  
-     const currentUser = await User.findById(decodedToken?._id).select("-password -refreshToken");
+     const currentUser = await User.findById(decodedToken?._id);
  
      if(!currentUser){
          throw new ApiError(401, "Unauthorized access");
@@ -236,17 +236,17 @@ const generatenewRefreshToken = asyncHandler( async (req, res) =>{
          secure: true
      }
  
-     const {accessToken, newRefreshToken} = await generateAccessAndRefreshToken(currentUser?._id);
+     const {accessToken, refreshToken} = await generateAccessAndRefreshToken(currentUser?._id);
  
      return res
      .status(200)
      .cookie("accessToken", accessToken, options)
-     .cookie("refreshToken", newRefreshToken, options)
+     .cookie("refreshToken", refreshToken, options)
      .json( new ApiResponse(
          200,
          {
              accessToken,
-             refreshToken: newRefreshToken
+             refreshToken
          },
          "New Access Token is refreshed!!"
      )
