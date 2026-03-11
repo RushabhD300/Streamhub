@@ -289,9 +289,11 @@ const changePassword = asyncHandler( async(req,res) => {
     return res
     .status(200)
     .json(
-        200,
-        {},
-        "USer password changed Successfully!!"
+        new ApiResponse(
+            200,
+            {},
+            "USer password changed Successfully!!"
+        )
     )
 } )
 
@@ -339,6 +341,9 @@ const updateUserAvatar = asyncHandler(  async(req,res) => {
         throw new ApiError(400, "Error while uploading the avatar");
     }
 
+    const oldUser = await User.findById(req.user?._id);
+    const oldAvatarUrl = oldUser?.avatar;
+
     const user = await User.findByIdAndUpdate(
         req.user?._id,
         {
@@ -350,6 +355,11 @@ const updateUserAvatar = asyncHandler(  async(req,res) => {
             new: true
         }
     ).select("-password")
+
+    //TODO: Delete old image
+    if(oldAvatarUrl){
+        await deleteFromCloudinary(oldAvatarUrl)
+    }
 
     return res
     .status(200)
