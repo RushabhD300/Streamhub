@@ -4,6 +4,7 @@ import { User } from '../models/user.model.js';
 import { uploadFileOnCloudinary } from '../utils/cloudinary.js'
 import { ApiResponse } from '../utils/ApiResponse.js';
 import jwt from "jsonwebtoken";
+import { deleteFromCloudinary } from '../utils/deleteFromCloudinary.js';
 
 const generateAccessAndRefreshToken = async(userId) => {
     try{
@@ -379,11 +380,15 @@ const updateCoverImage = asyncHandler( async(req,res) => {
         throw new ApiError(400, "Cover Image is missing!!")
     }
 
+    const currentUser = await User.findById(req.user?._id);
+
     const coverImage = await uploadFileOnCloudinary(coverImageLocalPath);
 
     if (!coverImage.url) {
         throw new ApiError(400, "Error while uploading cover image!!")
     }
+
+    const oldCoverImg = currentUser?.coverImage;
 
     const user = await User.findByIdAndUpdate(
         req.user?._id,
@@ -396,6 +401,8 @@ const updateCoverImage = asyncHandler( async(req,res) => {
             new: true
         }
     )
+
+    if(oldCoverImg) await deleteFromCloudinary(oldCoverImg);
 
     return res
     .status(200)
