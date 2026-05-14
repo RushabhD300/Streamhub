@@ -415,6 +415,74 @@ const updateCoverImage = asyncHandler( async(req,res) => {
     )
 })
 
+const getUserChannelProfile = asyncHandler( async (req,res) => {
+    //Get username
+    const {username} = req.params;
+
+    if(!username?.trim()){
+        throw ApiError(400, "Username is missing!!");
+    }
+
+    const channel = await User.aggregate([
+        {
+            $match: {//to match or find the channel
+                username: username?.toLowerCase()
+            }
+        },{
+            $lookup: {//Search 
+                from: "subscriptions",//model name
+                localField: "_id",//for current user
+                foreignField: "channel",//what from selected model
+                as: "subscribers"//Name of the actual search??
+            }
+        },{
+            $lookup: {
+                from: "subscriptions",
+                localField: "_id",
+                foreignField: "subscriber",
+                as: "SubscribedTo"
+            }
+        },
+        {
+            $addFields: {
+                subscribersCount: {
+                    $size: "subscribers"
+                },
+                channelSubwscribedToCount: {
+                    $size: "SubscribedTo"
+                },
+                isSubscribed: {
+                    $cond:{
+                        if: {$in: [req.user?._id, "$subscribers.subscriber"]}, //in operator checks in arrays and objects too!!
+                        then: true,
+                        else: false
+                    }
+                }
+            }
+        },{
+            $project: {
+                fullName: 1,
+                username: 1,
+                subscribersCount: 1,
+                channelSubwscribedToCount: 1,
+                isSubscribed: 1,
+                avatar: 1,
+                coverImage: 1
+            }
+        }
+    ])
+
+    if(!channel?.length){
+        throw new ApiError(404, "Channel does not exist!!")
+    }
+
+    return res
+    .status(200)
+    .json(
+        new ApiResponse(200, channel[0], "User Channel fetched Successfully!!")
+    )
+})
+
 export {
     registerUser,
     loginUser,
@@ -424,5 +492,6 @@ export {
     changePassword,
     updateAccountDetails,
     updateUserAvatar,
-    updateCoverImage
+    updateCoverImage,
+    getUserChannelProfile,
 }
