@@ -483,6 +483,60 @@ const getUserChannelProfile = asyncHandler( async (req,res) => {
     )
 })
 
+const getWatchHistory = asyncHandler((req,res) => {
+
+    const users = User.aggregate([
+        {
+            $match: {
+                _id: new mongoose.Types.ObjectId(req.user._id)
+            }
+        },
+        {
+            $lookup: {
+                from: "videos",
+                localField: "watchHistory",
+                foreignField: "_id",
+                as: "watchHistory",
+                pipeline: [
+                    {
+                        $lookup: {
+                            from: "users",
+                            localField: "owner",
+                            foreignField: "_id",
+                            as: "owner",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        fullName: 1,
+                                        avatar: 1,
+                                        username: 1
+                                    }
+                                }
+                            ]
+                        }
+                    },{//to get hte first field of the array element of the owner!!
+                        $addFields:{
+                            owner:{//overriding do it at your own risk
+                                $first: "$owner"
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    ])
+
+    return res
+    .status(200)
+    .json(
+        new ApiResponse(
+            200,
+            user[0].watchHistory,
+            "Watch History fetched successfully!!"
+        )
+    )
+})
+
 export {
     registerUser,
     loginUser,
@@ -494,4 +548,5 @@ export {
     updateUserAvatar,
     updateCoverImage,
     getUserChannelProfile,
+    getWatchHistory
 }
