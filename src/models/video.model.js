@@ -34,12 +34,6 @@ const videoSchema = new Schema(
         isPublished: {
             type: Boolean,
             default: true
-        },
-        createdAt: {
-            type: Date
-        },
-        updatedAt: {
-            type: Date
         }
     },
     {

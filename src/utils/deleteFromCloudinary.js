@@ -1,5 +1,5 @@
 import {v2 as cloudinary} from "cloudinary";
-import { asyncHandler } from "./asyncHandler";
+import { asyncHandler } from "./asyncHandler.js";
 
 const deleteFromCloudinary = async (OldImage) => {
     try{

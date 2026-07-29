@@ -183,8 +183,8 @@ const logoutUser = asyncHandler ( async(req,res) => {
     await User.findByIdAndUpdate(
         req.user._id,
         {
-            $set:{
-                refreshToken: undefined
+            $unset:{
+                refreshToken: 1 //this removes the field from document
             }
         },
         {
@@ -196,7 +196,7 @@ const logoutUser = asyncHandler ( async(req,res) => {
         httpOnly: true,
         secure: true
     }
-
+    console.log("User refresh token in DB:", req.user.refreshToken)
     return res
     .status(200)
     .clearCookie("accessToken", options)
@@ -205,7 +205,7 @@ const logoutUser = asyncHandler ( async(req,res) => {
         new ApiResponse(
             200,
             {},
-            "USer Logged Out Successfully!!"
+            "User Logged Out Successfully!!"
         )
     )
 })
@@ -258,7 +258,7 @@ const generatenewRefreshToken = asyncHandler( async (req, res) =>{
 
 } )
 
-//GEt users
+//Get users
 const getUser = asyncHandler(async(req, res) =>{
     return res.
     status(200)
@@ -285,7 +285,7 @@ const changePassword = asyncHandler( async(req,res) => {
     }
 
     user.password = newPassword
-    await User.save({validateBeforeSave: false})
+    await user.save({validateBeforeSave: false})
 
     return res
     .status(200)
