@@ -2,8 +2,8 @@ class ApiError extends Error{
     constructor(
         statusCode,
         message = "Something went Wrong!! :((",
-        stack = "",
         errors = [],
+        stack = "",
         data = null
     ){
         super(message);

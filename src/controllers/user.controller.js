@@ -5,6 +5,7 @@ import { uploadFileOnCloudinary } from '../utils/cloudinary.js'
 import { ApiResponse } from '../utils/ApiResponse.js';
 import jwt from "jsonwebtoken";
 import { deleteFromCloudinary } from '../utils/deleteFromCloudinary.js';
+import mongoose from 'mongoose';
 
 const generateAccessAndRefreshToken = async(userId) => {
     try{
@@ -122,7 +123,7 @@ const loginUser = asyncHandler( async (req, res) => {
     const {username, email, password} = await req.body;
 
     if(!(username || email)){
-        return new ApiError(400, "Username and email is required")
+        throw new ApiError(400, "Username and email is required")
     }
 
     // if(
@@ -420,7 +421,7 @@ const getUserChannelProfile = asyncHandler( async (req,res) => {
     const {username} = req.params;
 
     if(!username?.trim()){
-        throw ApiError(400, "Username is missing!!");
+        throw new ApiError(400, "Username is missing!!");
     }
 
     const channel = await User.aggregate([
@@ -430,7 +431,7 @@ const getUserChannelProfile = asyncHandler( async (req,res) => {
             }
         },{
             $lookup: {//Search 
-                from: "subscriptions",//model name
+                from: "subscriptions", //model name
                 localField: "_id",//for current user
                 foreignField: "channel",//what from selected model
                 as: "subscribers"//Name of the actual search??
@@ -446,10 +447,10 @@ const getUserChannelProfile = asyncHandler( async (req,res) => {
         {
             $addFields: {
                 subscribersCount: {
-                    $size: "subscribers"
+                    $size: "$subscribers"
                 },
-                channelSubwscribedToCount: {
-                    $size: "SubscribedTo"
+                channelSubscribedToCount: {
+                    $size: "$SubscribedTo"
                 },
                 isSubscribed: {
                     $cond:{
@@ -464,7 +465,7 @@ const getUserChannelProfile = asyncHandler( async (req,res) => {
                 fullName: 1,
                 username: 1,
                 subscribersCount: 1,
-                channelSubwscribedToCount: 1,
+                channelSubscribedToCount: 1,
                 isSubscribed: 1,
                 avatar: 1,
                 coverImage: 1
@@ -483,9 +484,9 @@ const getUserChannelProfile = asyncHandler( async (req,res) => {
     )
 })
 
-const getWatchHistory = asyncHandler((req,res) => {
+const getWatchHistory = asyncHandler(async (req,res) => {
 
-    const users = User.aggregate([
+    const users = await User.aggregate([
         {
             $match: {
                 _id: new mongoose.Types.ObjectId(req.user._id)
@@ -531,7 +532,7 @@ const getWatchHistory = asyncHandler((req,res) => {
     .json(
         new ApiResponse(
             200,
-            user[0].watchHistory,
+            users[0].watchHistory,
             "Watch History fetched successfully!!"
         )
     )

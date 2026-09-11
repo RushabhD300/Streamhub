@@ -44,4 +44,4 @@ const videoSchema = new Schema(
 //Adding aggregation pagination
 videoSchema.plugin(mongooseAggregatePaginate);
 
-export const Video = mongoose.model('Video', 'videoSchema');
+export const Video = mongoose.model('Video', videoSchema);

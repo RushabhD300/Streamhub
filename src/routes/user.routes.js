@@ -52,6 +52,7 @@ router.route("/change-password").post(
 )
 
 router.route("/current-user").get(
+    verifyJWT,
     getUser
 )
 

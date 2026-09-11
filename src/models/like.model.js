@@ -1,5 +1,4 @@
 import mongoose, {Schema} from "mongoose";
-import { Tweet } from "./tweet.model";
 
 const likeSchema = new Schema({
     comment: {
@@ -20,4 +19,4 @@ const likeSchema = new Schema({
     }
 })
 
-export const Likes = mongoose.model('Like', 'likeSchema');
+export const Like = mongoose.model('Like', likeSchema);
