@@ -294,7 +294,7 @@ const changePassword = asyncHandler( async(req,res) => {
         new ApiResponse(
             200,
             {},
-            "USer password changed Successfully!!"
+            "User password changed Successfully!!"
         )
     )
 } )
