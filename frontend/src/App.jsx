@@ -9,6 +9,7 @@ import Watch from './pages/Watch'
 import Channel from './pages/Channel'
 import { History, Library, Liked, PlaylistDetail, Subscriptions } from './pages/Library'
 import Studio from './pages/Studio'
+import Settings from './pages/Settings'
 import { NotFound, Privacy, Terms } from './pages/Misc'
 
 function Splash() {
@@ -62,6 +63,7 @@ export default function App() {
                 <Route path="history" element={<History />} />
                 <Route path="liked" element={<Liked />} />
                 <Route path="studio" element={<Studio />} />
+                <Route path="settings" element={<Settings />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Route>
