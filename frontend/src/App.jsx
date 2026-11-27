@@ -6,6 +6,7 @@ import { Logo, Spinner } from './components/ui'
 import { Login, Register } from './pages/Auth'
 import { Home, Search } from './pages/Home'
 import Watch from './pages/Watch'
+import Channel from './pages/Channel'
 import { NotFound, Privacy, Terms } from './pages/Misc'
 
 function Splash() {
@@ -52,6 +53,7 @@ export default function App() {
                 <Route index element={<Home />} />
                 <Route path="search" element={<Search />} />
                 <Route path="watch/:videoId" element={<Watch />} />
+                <Route path="c/:username" element={<Channel />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Route>
