@@ -5,6 +5,7 @@ import AppShell from './components/AppShell'
 import { Logo, Spinner } from './components/ui'
 import { Login, Register } from './pages/Auth'
 import { Home, Search } from './pages/Home'
+import Watch from './pages/Watch'
 import { NotFound, Privacy, Terms } from './pages/Misc'
 
 function Splash() {
@@ -50,6 +51,7 @@ export default function App() {
               <Route element={<AppShell />}>
                 <Route index element={<Home />} />
                 <Route path="search" element={<Search />} />
+                <Route path="watch/:videoId" element={<Watch />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Route>
