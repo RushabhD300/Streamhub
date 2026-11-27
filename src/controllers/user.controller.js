@@ -46,7 +46,7 @@ const registerUser = asyncHandler( async(req,res) => {
     console.log("Email from the body is as follows: ", email, username, fullName, password);
 
     if(
-        [fullName, username, password, email].some((field) => field?.trim() === "")
+        [fullName, username, password, email].some((field) => !field?.trim())
     ){
         throw new ApiError(400, "All Fields are required")
     }
@@ -60,7 +60,7 @@ const registerUser = asyncHandler( async(req,res) => {
     }
 
     //File Handling:
-    const avatarLocalPath = req.files?.avatar[0]?.path;
+    const avatarLocalPath = req.files?.avatar?.[0]?.path;
 
     //For cover image:
     //const coverImageLocalPath = req.files?.coverImage[0].path;
@@ -84,11 +84,17 @@ const registerUser = asyncHandler( async(req,res) => {
     //User creation in Database:
     const user = await User.create({
         fullName,
-        avatar: avatar.url,
+        avatar: {
+            public_id: avatar.public_id,
+            url: avatar.url
+        },
         username: username.toLowerCase(),
         password,
         email,
-        coverImage: coverImage?.url || ""
+        //cover image is optional -> only save it when it was uploaded
+        coverImage: coverImage
+            ? { public_id: coverImage.public_id, url: coverImage.url }
+            : undefined
     });
 
     const createdUser = await User.findById(user._id).select(
@@ -339,18 +345,21 @@ const updateUserAvatar = asyncHandler(  async(req,res) => {
 
     const avatar = await uploadFileOnCloudinary(avatarLocalPath)
 
-    if (!avatar.url) {
+    if (!avatar?.url) {
         throw new ApiError(400, "Error while uploading the avatar");
     }
 
     const oldUser = await User.findById(req.user?._id);
-    const oldAvatarUrl = oldUser?.avatar;
+    const oldAvatarPublicId = oldUser?.avatar?.public_id;
 
     const user = await User.findByIdAndUpdate(
         req.user?._id,
         {
             $set: {
-                avatar: avatar?.url
+                avatar: {
+                    public_id: avatar.public_id,
+                    url: avatar.url
+                }
             }
         },
         {
@@ -358,9 +367,9 @@ const updateUserAvatar = asyncHandler(  async(req,res) => {
         }
     ).select("-password")
 
-    //TODO: Delete old image
-    if(oldAvatarUrl){
-        await deleteFromCloudinary(oldAvatarUrl)
+    //Delete old image
+    if(oldAvatarPublicId){
+        await deleteFromCloudinary(oldAvatarPublicId)
     }
 
     return res
@@ -385,25 +394,28 @@ const updateCoverImage = asyncHandler( async(req,res) => {
 
     const coverImage = await uploadFileOnCloudinary(coverImageLocalPath);
 
-    if (!coverImage.url) {
+    if (!coverImage?.url) {
         throw new ApiError(400, "Error while uploading cover image!!")
     }
 
-    const oldCoverImg = currentUser?.coverImage;
+    const oldCoverImgPublicId = currentUser?.coverImage?.public_id;
 
     const user = await User.findByIdAndUpdate(
         req.user?._id,
         {
             $set: {
-                coverImage: coverImage.url
+                coverImage: {
+                    public_id: coverImage.public_id,
+                    url: coverImage.url
+                }
             }
         },
         {
             new: true
         }
-    )
+    ).select("-password")
 
-    if(oldCoverImg) await deleteFromCloudinary(oldCoverImg);
+    if(oldCoverImgPublicId) await deleteFromCloudinary(oldCoverImgPublicId);
 
     return res
     .status(200)

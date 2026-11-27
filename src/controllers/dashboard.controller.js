@@ -1,5 +1,8 @@
 import mongoose from "mongoose";
-import { asyncHandler } from "../utils/asyncHandler";
+import { Video } from "../models/video.model.js";
+import { Subscription } from "../models/subscription.model.js";
+import { ApiResponse } from "../utils/ApiResponse.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
 
 const getChannelStats = asyncHandler(async (req,res) => {
@@ -96,6 +99,12 @@ const getChannelVideos = asyncHandler( async (req, res) => {
             }
         },
         {
+            //sort first, while createdAt is still a date (below it becomes {year, month, day})
+            $sort: {
+                createdAt: -1
+            }
+        },
+        {
             $addFields: {
                 createdAt: {
                     $dateToParts: { date: "$createdAt" }
@@ -103,11 +112,6 @@ const getChannelVideos = asyncHandler( async (req, res) => {
                 likesCount: {
                     $size: "$likes"
                 }
-            }
-        },
-        {
-            $sort: {
-                createdAt: -1
             }
         },
         {
@@ -134,7 +138,7 @@ const getChannelVideos = asyncHandler( async (req, res) => {
         new ApiResponse(
             200,
             videos,
-            "channel stats fetched successfully"
+            "channel videos fetched successfully"
         )
     );
 });

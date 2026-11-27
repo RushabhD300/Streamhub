@@ -1,35 +1,26 @@
 import {v2 as cloudinary} from "cloudinary";
-import { asyncHandler } from "./asyncHandler.js";
 
-const deleteFromCloudinary = async (OldImage) => {
+//public_id: the id cloudinary returned on upload (stored in the model as { public_id, url })
+//resource_type: "image" (default) or "video" -> cloudinary needs this to find video files
+const deleteFromCloudinary = async (public_id, resource_type = "image") => {
     try{
-        if(!OldImage) return null;
+        if(!public_id) return null;
 
-        //Extract public ID from the Url:
-        const imgUrlParts = OldImage.split('/');
-        const uploadIndex = imgUrlParts.indexOf('upload')
-
-        if(uploadIndex === -1){
-            console.log("Invalid Cloudinary Url!!");
-            return null;
-        }
-        //Get the public_id from the filename
-        const uploadIndexWithExtension = imgUrlParts.slice(uploadIndex + 2).join('/');
-        const public_id = uploadIndexWithExtension.substring(0, uploadIndexWithExtension.lastIndexOf('.'));
-
-        //Delete the image from cloudinary
-        const result = await cloudinary.uploader.destroy(public_id);
+        //Delete the file from cloudinary
+        const result = await cloudinary.uploader.destroy(public_id, {
+            resource_type
+        });
 
         if (result.result === 'ok') {
-            console.log("Old image deleted successfully");
+            console.log("Old file deleted successfully");
             return result;
         } else {
-            console.log("Failed to delete old image:", result);
+            console.log("Failed to delete old file:", result);
             return null;
         }
 
     }catch(error){
-        console.log("Error while deleting old image", error)
+        console.log("Error while deleting old file", error)
         return null
     }
 

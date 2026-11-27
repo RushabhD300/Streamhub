@@ -1,5 +1,6 @@
 import mongoose, {isValidObjectId} from "mongoose"
 import {Playlist} from "../models/playlist.model.js"
+import {Video} from "../models/video.model.js"
 import {ApiError} from "../utils/ApiError.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {asyncHandler} from "../utils/asyncHandler.js"
@@ -107,11 +108,14 @@ const getPlaylistById = asyncHandler(async (req, res) => {
                 localField: "videos",
                 foreignField: "_id",
                 as: "videos",
-            }
-        },
-        {
-            $match: {
-                "videos.isPublished": true
+                //only keep published videos, without dropping the whole playlist
+                pipeline: [
+                    {
+                        $match: {
+                            isPublished: true
+                        }
+                    }
+                ]
             }
         },
         {
@@ -186,10 +190,8 @@ const addVideoToPlaylist = asyncHandler(async (req, res) => {
         throw new ApiError(404, "video not found");
     }
 
-    if (
-        (playlist.owner?.toString() && video.owner.toString()) !==
-        req.user?._id.toString()
-    ) {
+    //only the playlist owner can add videos (any video can be added to your own playlist)
+    if (playlist.owner?.toString() !== req.user?._id.toString()) {
         throw new ApiError(400, "only owner can add video to thier playlist");
     }
 
@@ -240,12 +242,10 @@ const removeVideoFromPlaylist = asyncHandler(async (req, res) => {
         throw new ApiError(404, "video not found");
     }
 
-    if (
-        (playlist.owner?.toString() && video.owner.toString()) !==
-        req.user?._id.toString()
-    ) {
+    //only the playlist owner can remove videos
+    if (playlist.owner?.toString() !== req.user?._id.toString()) {
         throw new ApiError(
-            404,
+            400,
             "only owner can remove video from thier playlist"
         );
     }
@@ -298,7 +298,7 @@ const deletePlaylist = asyncHandler(async (req, res) => {
             new ApiResponse(
                 200,
                 {},
-                "playlist updated successfully"
+                "playlist deleted successfully"
             )
         );
 

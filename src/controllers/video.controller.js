@@ -6,7 +6,7 @@ import {Comment} from "../models/comment.model.js"
 import {ApiError} from "../utils/ApiError.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {asyncHandler} from "../utils/asyncHandler.js"
-import {uploadOnCloudinary} from "../utils/cloudinary.js"
+import {uploadFileOnCloudinary} from "../utils/cloudinary.js"
 import { deleteFromCloudinary } from "../utils/deleteFromCloudinary.js"
 
 
@@ -124,8 +124,8 @@ const publishAVideo = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Thumbnail File path is required")
     }
     //upload both to cloudinary
-    const videoFile = await uploadOnCloudinary(videoFilePath)
-    const thumbnail = await uploadOnCloudinary(thumbnailFilePath)
+    const videoFile = await uploadFileOnCloudinary(videoFilePath)
+    const thumbnail = await uploadFileOnCloudinary(thumbnailFilePath)
     //check if they exist or the upload is fail
 
     if(!videoFile){
@@ -338,7 +338,7 @@ const updateVideo = asyncHandler(async (req, res) => {
         throw new ApiError(400, "thumbnail is required");
     }
 
-    const thumbnail = await uploadOnCloudinary(thumbnailLocalPath);
+    const thumbnail = await uploadFileOnCloudinary(thumbnailLocalPath);
 
     if (!thumbnail) {
         throw new ApiError(400, "thumbnail not found");

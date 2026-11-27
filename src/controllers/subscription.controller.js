@@ -1,4 +1,4 @@
-import mongoose, {isValidObjectId, Mongoose} from "mongoose"
+import mongoose, {isValidObjectId} from "mongoose"
 import {User} from "../models/user.model.js"
 import { Subscription } from "../models/subscription.model.js"
 import {ApiError} from "../utils/ApiError.js"
@@ -16,6 +16,17 @@ const toggleSubscription = asyncHandler(async (req, res) => {
     //4. 
     if(!isValidObjectId(channelId)){
         throw new ApiError(400, "Invalid Channel ID!!")
+    }
+
+    //a user can't subscribe to their own channel
+    if(channelId === req.user?._id.toString()){
+        throw new ApiError(400, "You can't subscribe to your own channel!!")
+    }
+
+    const channel = await User.findById(channelId);
+
+    if(!channel){
+        throw new ApiError(404, "Channel not found!!")
     }
 
     const isSubscribed = await Subscription.findOne({
@@ -62,7 +73,8 @@ const getUserChannelSubscribers = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Invalid Channel!!");
     }
 
-    channelId = new Mongoose.Types.ObjectId(channelId);
+    //channelId is a const -> store the ObjectId in a new variable
+    const channelObjectId = new mongoose.Types.ObjectId(channelId);
 
     //match the channel through channel ID
     //we need to get the subscribers: List of users
@@ -73,7 +85,7 @@ const getUserChannelSubscribers = asyncHandler(async (req, res) => {
     const subscriber = await Subscription.aggregate([
         {
             $match: {
-                channel: channelId
+                channel: channelObjectId
             }
         },
         {
@@ -82,7 +94,7 @@ const getUserChannelSubscribers = asyncHandler(async (req, res) => {
                 localField: "subscriber",
                 foreignField: "_id",
                 as: "subscriber",
-                pipleine: [
+                pipeline: [
                     {
                         $lookup: {
                             from: "subscriptions",
@@ -92,21 +104,27 @@ const getUserChannelSubscribers = asyncHandler(async (req, res) => {
                         },
                     },
                     {
+                        //count first, while subscribedToSubscriber is still an array
+                        $addFields: {
+                            subscribersCount :{
+                                $size: "$subscribedToSubscriber"
+                            },
+                        },
+                    },
+                    {
+                        //then overwrite it with true/false: has this channel subscribed back?
                         $addFields: {
                             subscribedToSubscriber: {
                                 $cond: {
                                     if: {
                                         $in :[
-                                            channelId,
+                                            channelObjectId,
                                             "$subscribedToSubscriber.subscriber",
                                         ],
                                     },
                                     then: true,
                                     else: false,
                                 },
-                            },
-                            subscribersCount :{
-                                $size: "subscribedToSubscriber"
                             },
                         },
                     },
@@ -148,10 +166,8 @@ const getSubscribedChannels = asyncHandler(async (req, res) => {
     const { subscriberId } = req.params;
 
     if(!isValidObjectId(subscriberId)){
-        throw new ApiError(400, "Invalid Channel!!");
+        throw new ApiError(400, "Invalid Subscriber!!");
     }
-
-    subscriberId = new Mongoose.Types.ObjectId(subscriberId);
 
     const subscribedChannels = await Subscription.aggregate([
         {

@@ -16,7 +16,7 @@ const createTweet = asyncHandler(async (req, res) => {
 
     const tweet = await Tweet.create({
         content,
-        owner: req.user?.id,
+        owner: req.user?._id,
     });
 
     if(!tweet){
@@ -56,7 +56,7 @@ const getUserTweets = asyncHandler(async (req, res) => {
                 localField: "owner",
                 foreignField: "_id",
                 as: "ownerDetails",
-                pipleine: [
+                pipeline: [
                     {
                         $project: {
                             username: 1,
@@ -72,7 +72,7 @@ const getUserTweets = asyncHandler(async (req, res) => {
                 localField: "_id",
                 foreignField: "tweet",
                 as: "likeDetails",
-                pipleine: [
+                pipeline: [
                     {
                         $project: {
                             likedBy: 1,
