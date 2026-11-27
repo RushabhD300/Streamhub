@@ -4,6 +4,7 @@ import { UIProvider } from './context/UIContext'
 import AppShell from './components/AppShell'
 import { Logo, Spinner } from './components/ui'
 import { Login, Register } from './pages/Auth'
+import { Home, Search } from './pages/Home'
 import { NotFound, Privacy, Terms } from './pages/Misc'
 
 function Splash() {
@@ -47,6 +48,8 @@ export default function App() {
             <Route path="/terms" element={<Terms />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
+                <Route index element={<Home />} />
+                <Route path="search" element={<Search />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Route>
