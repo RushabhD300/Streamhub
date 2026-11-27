@@ -1,6 +1,8 @@
 import mongoose, {isValidObjectId} from "mongoose"
 import {Video} from "../models/video.model.js"
 import {User} from "../models/user.model.js"
+import { Like } from "../models/like.model.js"
+import {Comment} from "../models/comment.model.js"
 import {ApiError} from "../utils/ApiError.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {asyncHandler} from "../utils/asyncHandler.js"
@@ -28,7 +30,7 @@ const getAllVideos = asyncHandler(async (req, res) => {
                 index: "search-videos",
                 text: {
                     query: query,
-                    path: [title, description]
+                    path: ["title", "description"]
                 }
             }
         });
@@ -36,7 +38,7 @@ const getAllVideos = asyncHandler(async (req, res) => {
 
     //userID
     if(userId){
-        if(isValidObjectId(userId)){
+        if(!isValidObjectId(userId)){
             throw new ApiError(400, "Invalid User")
         }
 
@@ -75,7 +77,7 @@ const getAllVideos = asyncHandler(async (req, res) => {
                 {
                     $project: {
                         username: 1,
-                        "avatar.url": 1
+                        avatar: 1
                     }
                 }
         ]
@@ -91,7 +93,7 @@ const getAllVideos = asyncHandler(async (req, res) => {
         limit: parseInt(limit, 10)
     }
 
-    const video = await videoAggregate(pipeline, options);
+    const video = await Video.aggregatePaginate(videoAggregate, options);
 
     return res
     .status(200)
@@ -107,12 +109,12 @@ const publishAVideo = asyncHandler(async (req, res) => {
 
     //check if the title and the description exist or not
     //not - throw an error 400: all fields are required
-    if([title, description].some((fields) => fields?.trim() == "")){
+    if([title, description].some((fields) => !fields?.trim())){
         throw new ApiError(400, "All fields are required!!")
     }
     //cloudinary video or thumbnail paths
-    const videoFilePath = req.files?.videoFile[0].path
-    const thumbnailFilePath = req.files?.thumbnail[0].path
+    const videoFilePath = req.files?.videoFile?.[0]?.path
+    const thumbnailFilePath = req.files?.thumbnail?.[0]?.path
     //if the path exist or not
     if(!videoFilePath){
         throw new ApiError(400, "video File path is required")
@@ -192,28 +194,28 @@ const getVideoById = asyncHandler(async (req, res) => {
         {
             $lookup: {
                 from: "likes",
-                localfield: "_id",
-                foreignfield: "video",
+                localField: "_id",
+                foreignField: "video",
                 as: "likes"
             }
         },
         {
             $lookup: {
                 from: "users",
-                localfield: "owner",
-                foreignfield: "_id",
+                localField: "owner",
+                foreignField: "_id",
                 as: "owner",
-                pipleine: [
+                pipeline: [
                     {
                         $lookup: {
                             from: "subscriptions",
-                            localfield: "_id",
-                            foreignfield: "channel",
+                            localField: "_id",
+                            foreignField: "channel",
                             as: "subscribers",
                         }
                     },
                     {
-                        $addfields: {
+                        $addFields: {
                             subscribersCount: {
                                 $size: "$subscribers"
                             },
@@ -234,7 +236,7 @@ const getVideoById = asyncHandler(async (req, res) => {
                     {
                         $project: {
                             username: 1,
-                            "avatar.url": 1,
+                            avatar: 1,
                             subscribersCount: 1,
                             isSubscribed: 1
                         }
@@ -247,10 +249,10 @@ const getVideoById = asyncHandler(async (req, res) => {
                 likesCount: {
                     $size: "$likes"
                 },
-                $owner: {
+                owner: {
                     $first: "$owner"
                 },
-                $isLiked: {
+                isLiked: {
                     $cond: {
                         if: {
                             $in: [
@@ -272,16 +274,15 @@ const getVideoById = asyncHandler(async (req, res) => {
                 views: 1,
                 createdAt: 1,
                 duration: 1,
-                comments: 1,
-                onwer: 1,
+                owner: 1,
                 likesCount: 1,
                 isLiked: 1
             }
         }
     ])
-    //4. if video fetched failed : server error: 500
-    if(!video){
-        throw new ApiError(500, "Failed to fetch the Video, Please try again later!!")
+    //4. aggregate always returns an array -> empty array means no video found: 404
+    if(!video?.length){
+        throw new ApiError(404, "Video not found!!")
     }
     //5. if fetched successfully, increment the views of the video and add the video to teh user watch history
     await Video.findByIdAndUpdate(videoId, {
@@ -290,7 +291,7 @@ const getVideoById = asyncHandler(async (req, res) => {
         }
     });
 
-    await Video.findByIdAndUpdate(req.user?._id, {
+    await User.findByIdAndUpdate(req.user?._id, {
         $addToSet: {
             watchHistory: videoId
         }
@@ -350,8 +351,8 @@ const updateVideo = asyncHandler(async (req, res) => {
                 title,
                 description,
                 thumbnail: {
-                    public_id: thumbnail.public_id,
-                    url: thumbnail.url
+                    public_id: thumbnail?.public_id,
+                    url: thumbnail?.url
                 }
             }
         },
@@ -363,7 +364,7 @@ const updateVideo = asyncHandler(async (req, res) => {
     }
 
     if (updatedVideo) {
-        await deleteOnCloudinary(thumbnailToDelete);
+        await deleteFromCloudinary(thumbnailToDelete);
     }
 
     return res
@@ -404,6 +405,13 @@ const deleteVideo = asyncHandler(async (req, res) => {
 
     await Like.deleteMany({
         video: videoId
+    });
+
+    //remove the likes on this video's comments, before deleting the comments
+    const commentIds = await Comment.find({ video: videoId }).distinct("_id");
+
+    await Like.deleteMany({
+        comment: { $in: commentIds }
     });
 
     await Comment.deleteMany({
