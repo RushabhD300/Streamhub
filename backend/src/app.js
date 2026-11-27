@@ -2,8 +2,7 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import { errorHandler } from "./middlewares/error.middleware.js";
-import { ApiError } from "./utils/ApiError.js";
+import { ApiResponse } from "./utils/ApiResponse.js";
 
 //initialization of app
 const app = express();
@@ -52,12 +51,11 @@ app.use("/api/v1/dashboard", dashboardRouter)
 //Route: http:localhost:8000/api/v1/users/register
 
 //Nothing matched: without this, Express serves an HTML "Cannot GET /x" page instead of JSON.
-//Must sit after the routes but before errorHandler.
-app.use((req, res, next) => {
-    next(new ApiError(404, `Route ${req.originalUrl} not found`))
+//Must sit after all the routes.
+app.use((req, res) => {
+    return res
+        .status(404)
+        .json(new ApiResponse(404, null, `Route ${req.originalUrl} not found`))
 })
-
-//Error handler: must be registered AFTER every route, or it never sees their errors.
-app.use(errorHandler)
 
 export default app;
