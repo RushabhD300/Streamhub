@@ -1,16 +1,27 @@
-# React + Vite
+# Streamhub — frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite + Tailwind CSS v4 client for the Streamhub video platform API (`../backend`).
 
-Currently, two official plugins are available:
+```bash
+npm install
+npm run dev      # http://localhost:5173, proxies /api → http://localhost:3000
+npm run build
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Structure
 
-## React Compiler
+| Path | What's there |
+| --- | --- |
+| `src/api/client.js` | Axios instance, unwraps `ApiResponse.data`, single-flight refresh-token retry on 401 |
+| `src/api/index.js` | One function per backend endpoint |
+| `src/context/` | `AuthContext` (session), `UIContext` (theme, sidebar, upload modal, toasts) |
+| `src/components/` | App shell, video cards, upload stepper, edit/delete/playlist modals, UI primitives |
+| `src/pages/` | Auth, Home/Search, Watch, Channel (videos/playlists/posts/following), Library, Studio, Settings, legal |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Screens
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Login · Register · Home feed (grid/list, sort chips, infinite scroll) · Search · Watch (likes, subscribe,
+save-to-playlist, comments) · Channel (Videos / Playlists / Posts / Following, owner tools) · Playlist detail ·
+Subscriptions · Playlists · History · Liked · Creator Studio (stats, publish toggle, edit, delete) ·
+Settings (profile, banner, theme, password) · Upload stepper with real progress · Privacy · Terms · 404.
+Every list has a skeleton loading state and an empty state.
