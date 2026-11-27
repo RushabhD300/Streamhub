@@ -1,4 +1,4 @@
-# YouTube Backend API
+# YouTube Clone
 
 ![Node.js](https://img.shields.io/badge/Node.js-v18%2B-339933?logo=node.js&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-v5-000000?logo=express&logoColor=white)
@@ -6,7 +6,7 @@
 ![Cloudinary](https://img.shields.io/badge/Cloudinary-Media%20Storage-3448C5?logo=cloudinary&logoColor=white)
 ![JWT](https://img.shields.io/badge/JWT-Auth-000000?logo=jsonwebtokens&logoColor=white)
 
-A production-style RESTful backend API for a YouTube-like platform. Built with Node.js, Express, and MongoDB, featuring JWT-based authentication with token rotation, Cloudinary media management, and MongoDB aggregation pipelines for channel analytics.
+A YouTube-like platform with a React (Vite) frontend in `frontend/` and a production-style RESTful API in `backend/`. Built with Node.js, Express, and MongoDB, featuring JWT-based authentication with token rotation, Cloudinary media management, and MongoDB aggregation pipelines for channel analytics.
 
 ---
 
@@ -160,36 +160,42 @@ This join-table model powers the subscriber/subscriptions counts and `isSubscrib
 ## Project Structure
 
 ```
-youtube-backend/
-├── public/
-│   └── temp/               # Multer temp upload directory (gitkeep)
-├── src/
-│   ├── index.js            # Entry point — DB connect + server start
-│   ├── app.js              # Express setup — CORS, body parsers, routes
-│   ├── constants.js        # App-wide constants (DB name)
-│   ├── db/
-│   │   └── index.js        # MongoDB Atlas connection
-│   ├── models/
-│   │   ├── user.model.js   # User schema + bcrypt + JWT methods
-│   │   ├── video.model.js  # Video schema + aggregate paginate plugin
-│   │   └── subscription.model.js  # Subscriber ↔ Channel mapping
-│   ├── controllers/
-│   │   └── user.controller.js     # All user-related business logic
-│   ├── routes/
-│   │   └── user.routes.js         # Route definitions + middleware wiring
-│   ├── middlewares/
-│   │   ├── auth.middleware.js      # JWT verification → req.user
-│   │   └── multer.middleware.js    # Multer config for file uploads
-│   └── utils/
-│       ├── asyncHandler.js         # Async error forwarding HOF
-│       ├── ApiError.js             # Custom error class
-│       ├── ApiResponse.js          # Standardized response wrapper
-│       ├── cloudinary.js           # Upload utility with temp file cleanup
-│       └── deleteFromCloudinary.js # Asset deletion by Cloudinary URL
-├── .env                    # Environment variables (not committed)
-├── .gitignore
-├── .prettierrc
-└── package.json
+youtube-clone/
+├── frontend/               # React + Vite app (dev server proxies /api → backend)
+│   ├── src/
+│   ├── vite.config.js
+│   └── package.json
+├── backend/              # Express + MongoDB API
+│   ├── public/
+│   │   └── temp/               # Multer temp upload directory (gitkeep)
+│   ├── src/
+│   │   ├── index.js            # Entry point — DB connect + server start
+│   │   ├── app.js              # Express setup — CORS, body parsers, routes
+│   │   ├── constants.js        # App-wide constants (DB name)
+│   │   ├── db/
+│   │   │   └── index.js        # MongoDB Atlas connection
+│   │   ├── models/
+│   │   │   ├── user.model.js   # User schema + bcrypt + JWT methods
+│   │   │   ├── video.model.js  # Video schema + aggregate paginate plugin
+│   │   │   └── subscription.model.js  # Subscriber ↔ Channel mapping
+│   │   ├── controllers/
+│   │   │   └── user.controller.js     # All user-related business logic
+│   │   ├── routes/
+│   │   │   └── user.routes.js         # Route definitions + middleware wiring
+│   │   ├── middlewares/
+│   │   │   ├── auth.middleware.js      # JWT verification → req.user
+│   │   │   └── multer.middleware.js    # Multer config for file uploads
+│   │   └── utils/
+│   │       ├── asyncHandler.js         # Async error forwarding HOF
+│   │       ├── ApiError.js             # Custom error class
+│   │       ├── ApiResponse.js          # Standardized response wrapper
+│   │       ├── cloudinary.js           # Upload utility with temp file cleanup
+│   │       └── deleteFromCloudinary.js # Asset deletion by Cloudinary URL
+│   ├── .env                    # Environment variables (not committed)
+│   ├── .prettierrc
+│   └── package.json
+├── .gitignore              # Root ignore rules for both apps
+└── package.json            # Convenience scripts (dev:backend, dev:frontend)
 ```
 
 ---
@@ -205,16 +211,16 @@ youtube-backend/
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/youtube-backend.git
-cd youtube-backend
+git clone https://github.com/RushabhD300/youtube-clone.git
+cd youtube-clone
 
-# Install dependencies
-npm install
+# Install dependencies for both apps
+npm run install:all
 ```
 
 ### Environment Variables
 
-Create a `.env` file in the root directory with the following variables:
+Create a `.env` file in the `backend/` directory with the following variables:
 
 ```env
 PORT=3000
@@ -222,8 +228,8 @@ PORT=3000
 # MongoDB Atlas connection string
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net
 
-# CORS
-CORS_ORIGIN=*
+# CORS (must be an explicit origin, not *, because cookies are sent with credentials)
+CORS_ORIGIN=http://localhost:5173
 
 # JWT secrets (use long random strings)
 ACCESS_TOKEN_SECRET=your_access_token_secret_here
@@ -237,14 +243,19 @@ CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
 ```
 
-### Run the Server
+### Run the App
+
+Use two terminals from the repo root:
 
 ```bash
-# Development mode (with nodemon auto-reload)
-npm run dev
+# Terminal 1 — backend (nodemon auto-reload) on http://localhost:3000
+npm run dev:backend
 
-# The server will start on http://localhost:3000
+# Terminal 2 — frontend (Vite) on http://localhost:5173
+npm run dev:frontend
 ```
+
+In development the Vite dev server proxies every `/api/*` request to the backend, so frontend code can call `fetch("/api/v1/...", { credentials: "include" })` directly.
 
 ---
 
